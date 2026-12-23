@@ -1,0 +1,16 @@
+services:
+  app:
+    build: .
+    init: true
+    ports:
+      - '3000:3000'
+    volumes:
+      - notes:/data # keeps the notes when the container is replaced
+    healthcheck:
+      test: wget -qO- http://localhost:3000/api/health
+      interval: 10s
+      start_period: 10s
+      start_interval: 1s
+
+volumes:
+  notes:

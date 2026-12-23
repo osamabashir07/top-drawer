@@ -1,0 +1,8 @@
+node_modules
+dist
+data
+docs
+e2e
+test-results
+.git
+.github
