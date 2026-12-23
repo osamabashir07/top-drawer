@@ -122,6 +122,7 @@ useWindowEvent('keydown', (event) => {
           v-model="search"
           type="search"
           placeholder="Search notes"
+          dir="auto"
           @keydown.esc="search = ''"
         />
       </label>
@@ -189,10 +190,11 @@ useWindowEvent('keydown', (event) => {
             class="file"
             :style="{ zIndex: index + 1, '--place': note.id % 3 }"
           >
+            <!-- dir="auto": Arabic and other right-to-left text starts on the right. -->
             <RouterLink class="link" :to="{ name: 'note', params: { id: note.id } }">
-              <span class="label">{{ note.title }}</span>
+              <span class="label" dir="auto">{{ note.title }}</span>
               <span class="front">
-                <span class="preview">{{ firstLine(note) }}</span>
+                <span class="preview" dir="auto">{{ firstLine(note) }}</span>
                 <time :datetime="note.updatedAt">{{ timeAgo(note.updatedAt) }}</time>
               </span>
             </RouterLink>

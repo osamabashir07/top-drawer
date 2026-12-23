@@ -10,7 +10,7 @@ import AppIcon from './AppIcon.vue'
 
 const props = defineProps({ id: String }) // no id: this is a new note
 const router = useRouter()
-const { notes, status, loadNotes, saveNote, deleteNote } = useNotes()
+const { notes, status, loadNotes, saveNote, deleteNote, takeOut } = useNotes()
 
 const note = computed(() => notes.value.find((one) => String(one.id) === props.id))
 
@@ -21,10 +21,12 @@ const hasChanges = computed(
 )
 
 const isSaving = ref(false)
+const isGone = ref(false) // somebody else deleted this note while it was open here
 const problem = ref('')
 const sheet = ref(null)
 const titleBox = ref(null)
 const textBox = ref(null)
+let lastBox = null // the box the cursor was in
 
 function fillSheet({ title = '', content = '' } = {}) {
   Object.assign(saved, { title, content })
@@ -33,7 +35,12 @@ function fillSheet({ title = '', content = '' } = {}) {
 }
 
 // Fill the sheet when another note is opened, and when that note arrives from the server.
-watch([() => props.id, () => Boolean(note.value)], () => fillSheet(note.value), { immediate: true })
+// A note that somebody else deleted leaves the drawer too, but then its text has to stay.
+watch([() => props.id, () => Boolean(note.value)], ([id], [previousId]) => {
+  if (isGone.value && id === previousId) return
+  isGone.value = false
+  fillSheet(note.value)
+}, { immediate: true })
 
 // A new note starts with the cursor in the title.
 function startNewNote() {
@@ -45,7 +52,7 @@ onMounted(startNewNote)
 // doesn't run again. The page slides out of the drawer, except after saving a new note.
 watch(() => props.id, (id, previousId) => {
   startNewNote()
-  if (!previousId || !isWide.value || prefersLessMotion.matches) return
+  if (!previousId || isSaving.value || !isWide.value || prefersLessMotion.matches) return
   sheet.value?.animate(
     [{ opacity: 0.4, transform: 'translateX(-20px)' }, { opacity: 1, transform: 'none' }],
     { duration: 260, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
@@ -63,16 +70,26 @@ async function save() {
 
   isSaving.value = true
   problem.value = ''
+  const { id, updatedAt } = note.value ?? {} // no id: this will be a new note
   try {
-    const { id, updatedAt } = note.value ?? {}
     const result = await saveNote({ id, updatedAt, ...draft })
     fillSheet(result)
-    if (!props.id) await router.replace({ name: 'note', params: { id: result.id } })
+    if (!id) await router.replace({ name: 'note', params: { id: result.id } })
   } catch (error) {
-    problem.value = error.message
+    if (id && error.status === 404) keepAsNewNote(id)
+    else problem.value = error.message
   } finally {
     isSaving.value = false
   }
+}
+
+// Somebody else deleted this note. It leaves the drawer, but the text stays on the sheet.
+// Nothing of it is in the database any more, so the next save makes a new note.
+function keepAsNewNote(id) {
+  isGone.value = true
+  Object.assign(saved, { title: '', content: '' })
+  takeOut(id)
+  problem.value = 'This note was deleted somewhere else. Save again to keep it as a new note.'
 }
 
 async function askToDelete() {
@@ -94,14 +111,16 @@ async function askToDelete() {
 }
 
 // Before any move to another page: ask first when there are changes that aren't saved.
-const stopAsking = router.beforeEach(() => {
+const stopAsking = router.beforeEach(async () => {
   if (!hasChanges.value) return true
-  return confirm({
+  const leave = await confirm({
     title: 'Leave without saving?',
     text: `Your changes to “${draft.title.trim() || 'this note'}” will be lost.`,
     yes: 'Leave',
     no: 'Keep editing',
   })
+  if (!leave) lastBox?.focus() // so you can just keep typing
+  return leave
 })
 onBeforeUnmount(stopAsking)
 
@@ -118,7 +137,7 @@ useWindowEvent('keydown', (event) => {
 </script>
 
 <template>
-  <article v-if="id && !note" class="sheet missing" :aria-busy="status === 'loading'">
+  <article v-if="id && !note && !isGone" class="sheet missing" :aria-busy="status === 'loading'">
     <template v-if="status === 'ready'">
       <h2>This note isn't in the drawer</h2>
       <p>It may have been deleted.</p>
@@ -171,7 +190,9 @@ useWindowEvent('keydown', (event) => {
       placeholder="Title"
       rows="1"
       maxlength="120"
+      dir="auto"
       :readonly="isSaving"
+      @focus="lastBox = titleBox"
       @keydown.enter.prevent="textBox.focus()"
     ></textarea>
 
@@ -182,7 +203,9 @@ useWindowEvent('keydown', (event) => {
       v-model="draft.content"
       class="content"
       placeholder="Write your note here"
+      dir="auto"
       :readonly="isSaving"
+      @focus="lastBox = textBox"
     ></textarea>
   </form>
 </template>

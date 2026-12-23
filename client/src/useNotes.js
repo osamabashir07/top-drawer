@@ -20,6 +20,10 @@ function putFirst(note) {
   notes.value = [note, ...notes.value.filter((other) => other.id !== note.id)]
 }
 
+function takeOut(id) {
+  notes.value = notes.value.filter((note) => note.id !== id)
+}
+
 // A note without an id is new, so it gets created. Otherwise it gets updated.
 async function saveNote({ id, ...note }) {
   try {
@@ -40,9 +44,9 @@ async function deleteNote(id) {
   } catch (error) {
     if (error.status !== 404) throw error // 404: already deleted in another tab, which is fine
   }
-  notes.value = notes.value.filter((note) => note.id !== id)
+  takeOut(id)
 }
 
 export function useNotes() {
-  return { notes, status, loadNotes, saveNote, deleteNote }
+  return { notes, status, loadNotes, saveNote, deleteNote, takeOut }
 }

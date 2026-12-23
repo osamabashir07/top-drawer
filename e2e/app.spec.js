@@ -104,6 +104,17 @@ test('asks before it loses changes that are not saved', async ({ page }) => {
   await expect(textBox(page)).toHaveValue('Half a sentence')
 })
 
+test('puts the cursor back after "Keep editing"', async ({ page, isMobile }) => {
+  await file(page, 'Groceries').click()
+  await textBox(page).fill('Half a')
+  const wayOut = isMobile ? page.getByRole('link', { name: 'Back to your notes' }) : file(page, 'Supplier call')
+  await wayOut.click()
+  await question(page).getByRole('button', { name: 'Keep editing' }).click()
+
+  await page.keyboard.type(' sentence')
+  await expect(textBox(page)).toHaveValue('Half a sentence')
+})
+
 test('keeps the text when the server cannot be reached', async ({ page, context, store }) => {
   await file(page, 'Groceries').click()
   await textBox(page).fill('Eggs and bread')
@@ -129,6 +140,45 @@ test('warns when somebody else changed the note first', async ({ page, store }) 
 
   await save(page)
   expect(savedNote(store, 'Groceries').content).toBe('My version')
+})
+
+test('keeps the text when somebody else deleted the note', async ({ page, store }) => {
+  const labels = page.locator('nav .label')
+  await file(page, 'Groceries').click()
+  await textBox(page).fill('My version')
+  store.remove(savedNote(store, 'Groceries').id)
+
+  await button(page, 'Save').click()
+  await expect(page.getByRole('alert')).toContainText('deleted somewhere else')
+  await expect(textBox(page)).toHaveValue('My version')
+  await expect(labels).toHaveText(['Supplier call'])
+
+  await save(page)
+  await expect(labels).toHaveText(['Groceries', 'Supplier call'])
+  await page.reload()
+  await expect(textBox(page)).toHaveValue('My version')
+  expect(store.all()).toHaveLength(2)
+})
+
+test('shows Arabic from right to left', async ({ page, store }) => {
+  store.create({ title: 'قهوة الصباح', content: 'التطبيق يستخدم SQLite.' })
+  await page.reload()
+  await file(page, 'قهوة الصباح').click()
+
+  for (const arabic of [titleBox(page), textBox(page), page.locator('.label').first(), page.locator('.preview').first()]) {
+    await expect(arabic).toHaveCSS('direction', 'rtl')
+  }
+  await expect(page.locator('.label', { hasText: 'Groceries' })).toHaveCSS('direction', 'ltr')
+})
+
+test('keeps the times right while the page stays open', async ({ page }) => {
+  await page.clock.install()
+  await page.reload()
+  const time = page.locator('time').first()
+  await expect(time).toHaveText('just now')
+
+  await page.clock.fastForward('10:00')
+  await expect(time).toHaveText('10 minutes ago')
 })
 
 test('turns a text file into a note, and a note into a text file', async ({ page, store }) => {
