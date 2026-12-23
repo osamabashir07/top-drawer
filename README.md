@@ -2,6 +2,10 @@
 
 A small web app for keeping text notes. Every note is a file in a drawer: you write one, find it again, change it or delete it.
 
+**Try it online:** https://top-drawer.up.railway.app
+
+There is no sign-in, so everyone who opens that link shares the same notes. Please don't write anything private there.
+
 ![Top Drawer on a laptop, with the files on the left and the open note on the right](docs/laptop.png)
 
 <img src="docs/phone.png" alt="Top Drawer on a phone, showing the list of files" width="300" />
@@ -76,6 +80,10 @@ server/                 the API
 e2e/                    the tests in a real browser
 .github/workflows/      the same checks for GitHub Actions
 ```
+
+### Where it runs
+
+The online version runs on [Railway](https://railway.com), which builds the `Dockerfile` in this repository. SQLite keeps everything in one file, so the host has to keep that file: it is on a volume at `/data`, and the notes are still there after a new version goes online. Vercel and Netlify don't keep files that an app writes, so they would need a separate database.
 
 ### The API
 
