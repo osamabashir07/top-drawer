@@ -74,7 +74,7 @@ server/                 the API
   database.js             opens the file and makes the table
   app.test.js             the tests of the API
 e2e/                    the tests in a real browser
-.github/workflows/      runs all of it on every push
+.github/workflows/      the same checks for GitHub Actions
 ```
 
 ### The API
@@ -100,7 +100,7 @@ npm run test:ui     # the whole app in Chrome, on a laptop and a phone size
 
 Both use a database in memory, so your own notes are never touched. To use Edge instead of Chrome, set `TEST_BROWSER=msedge`.
 
-GitHub runs both on every push. It also builds the Docker image, starts it, saves a note, replaces the container and checks that the note is still there.
+The same checks are set up for GitHub Actions, together with one for Docker: build the image, start it, save a note, replace the container and see if the note is still there.
 
 ## Development process
 
@@ -120,7 +120,7 @@ I made this with [Claude Code](https://claude.com/claude-code), an AI tool that 
 
 **Prompt:** "make sure you followed their instructions and even make it better than they asked"
 
-**Output:** a comparison with the task page, and three additions: text files in and out, a warning when a note was changed somewhere else, and tests that run on every push.
+**Output:** a comparison with the task page, and three additions: text files in and out, a warning when a note was changed somewhere else, and automatic tests in a real browser.
 
 **Changed:** in the first version, two tabs with the same note open would overwrite each other without a word. Now the app sends the time of the version it opened. If the server has a newer one, it answers 409 with that note instead of saving over it. An API test and a browser test both change a note behind the app's back and check that nothing gets lost.
 

@@ -1,6 +1,6 @@
 name: Checks
 
-on: push
+on: workflow_dispatch # started by hand, from the Actions page
 
 permissions:
   contents: read
