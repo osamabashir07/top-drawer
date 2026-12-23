@@ -18,7 +18,8 @@ There is no sign-in, so everyone who opens that link shares the same notes. Plea
 - Turn text files into notes, by picking them or dropping them on the page. Download a note as a text file.
 - Ask first before deleting a note, and before leaving a note with unsaved changes.
 - Keep what you typed when the server can't be reached, and say what went wrong.
-- Say so when a note was changed in another tab or by somebody else, instead of writing over it.
+- Say so when a note was changed or deleted in another tab or by somebody else, and keep what you typed.
+- Show Arabic and other right-to-left text the right way round, also next to English lines in the same note.
 - Work on laptops and phones, and with only a keyboard: `N` for a new note, `/` to search, `Ctrl + S` to save.
 
 ## Run it
@@ -116,7 +117,7 @@ I made this with [Claude Code](https://claude.com/claude-code), an AI tool that 
 
 ### 1. The design
 
-**Prompt:** the task page, plus my feedback from earlier projects, which Claude Code keeps as notes and reads before it starts. Two of those: "less sloppy and less vibe coded, but that doesn't mean to make it look basic or old-fashioned" and "easy to notice and catch the information".
+**Prompt:** the task page, plus my feedback from earlier projects, which Claude Code keeps as notes and reads before it starts. Two of those, in my own words: "less sloppy and less vibe coded" and "easy to notice and catch the information". Another one was that this must not make it look basic or old-fashioned.
 
 **Output:** a drawer of hanging files instead of the usual grid of cards. Each note is a file with its title on the label, and the open note is a sheet of paper next to it.
 
@@ -131,6 +132,8 @@ I made this with [Claude Code](https://claude.com/claude-code), an AI tool that 
 **Output:** a comparison with the task page, and three additions: text files in and out, a warning when a note was changed somewhere else, and automatic tests in a real browser.
 
 **Changed:** in the first version, two tabs with the same note open would overwrite each other without a word. Now the app sends the time of the version it opened. If the server has a newer one, it answers 409 with that note instead of saving over it. An API test and a browser test both change a note behind the app's back and check that nothing gets lost.
+
+**Checked again:** I also asked for a test by a second Claude session that had not written the code. It found a case the first one had missed: when somebody else had deleted the note, every save failed and the text was stuck. Now the app says so, and saving again keeps the text as a new note. This has its own browser test, which fails on the old version.
 
 **Why:** losing text without telling you is the worst thing a notes app can do. A screen to merge both versions would be the next step, but that is a lot of code for a small app, so saving a second time keeps yours.
 
