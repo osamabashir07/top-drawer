@@ -112,7 +112,8 @@ a {
   background: #8f2416;
 }
 
-.button[aria-disabled='true'] {
+/* Save, when there is nothing to save. It stays like this under the mouse too. */
+.button.primary[aria-disabled='true'] {
   border-color: transparent;
   background: #dfe7e3;
   color: var(--ink-soft);
